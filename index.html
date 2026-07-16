@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Pitch Trainer</title>
+<meta name="theme-color" content="#0C1017" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Pitch Trainer" />
+<link rel="apple-touch-icon" href="icon-180.png" />
+<link rel="manifest" href="manifest.json" />
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@500&display=swap');
+
+:root{
+  --bg:#0C1017; --panel:#151B27; --line:#232C3D;
+  --gold:#E8B44A; --green:#3FDC97; --red:#FF7A6B;
+  --ink:#F2EDE3; --mut:#8B93A7;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:'Space Grotesk',sans-serif;
+  min-height:100vh; display:flex; justify-content:center;
+  padding:calc(20px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom));
+}
+.mono{font-family:'JetBrains Mono',monospace}
+.wrap{width:100%;max-width:440px}
+button{font-family:inherit;cursor:pointer;border:none}
+
+/* header */
+.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.head h1{font-size:20px;font-weight:700}
+.head .sub{font-size:11px;color:var(--mut)}
+.streak{display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-family:'JetBrains Mono',monospace;font-size:14px}
+.streak .flame{color:var(--gold)}
+
+/* cards */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px;transition:border-color .3s, box-shadow .3s}
+.card.locked{border-color:var(--green);box-shadow:0 0 24px rgba(63,220,151,.27)}
+
+/* key signature */
+.keyrow{display:flex;align-items:center;gap:10px}
+.keyrow select{
+  flex:1;background:var(--bg);color:var(--ink);border:1px solid var(--line);
+  border-radius:10px;padding:10px 12px;font-family:'JetBrains Mono',monospace;font-size:14px;
+  appearance:none;-webkit-appearance:none;
+}
+.label{font-size:10px;text-transform:uppercase;letter-spacing:2px;color:var(--mut);font-family:'JetBrains Mono',monospace;margin-bottom:8px}
+#keyInfo{margin-top:8px;font-size:12px;color:var(--mut);font-family:'JetBrains Mono',monospace}
+#keyInfo b{color:var(--gold);font-weight:500}
+
+/* music staff */
+.staff{display:block;margin-top:12px}
+.staff .sline{stroke:#3a4458;stroke-width:1}
+.staff .clef{stroke:var(--ink);fill:none;stroke-width:2.3;stroke-linecap:round}
+.staff .acc{fill:var(--ink)}
+.staff .ledger{stroke:#5a6478;stroke-width:1.4}
+.staff .oct8{fill:var(--mut);font-family:'JetBrains Mono',monospace}
+
+/* tuner */
+.bignote{text-align:center;margin-bottom:14px}
+.bignote .n{font-size:52px;font-weight:700;line-height:1}
+.bignote .n small{font-size:24px;color:var(--mut)}
+.bignote .hz{font-size:11px;color:var(--mut);font-family:'JetBrains Mono',monospace;margin-top:4px}
+.strip{position:relative;height:56px;border-radius:10px;background:var(--bg);border:1px solid var(--line);overflow:hidden}
+.tick{position:absolute;top:0;bottom:0;width:1px;background:var(--line)}
+.tick.mid{background:var(--mut)}
+.striplabel{position:absolute;font-size:9px;color:var(--mut);font-family:'JetBrains Mono',monospace}
+#needle{position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;background:var(--gold);box-shadow:0 0 10px var(--gold);left:50%;transition:left .12s, background .2s, box-shadow .2s;opacity:.15}
+#tunerMsg{text-align:center;margin-top:10px;height:18px;font-size:13px;font-family:'JetBrains Mono',monospace;color:var(--mut)}
+
+/* target */
+.targetrow{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.tnote{font-size:26px;font-weight:700;color:var(--gold)}
+.tnote span{font-size:15px;color:var(--ink);font-weight:500}
+.playbtn{display:flex;align-items:center;gap:6px;background:var(--gold);color:#1a1405;font-weight:700;font-size:14px;padding:10px 18px;border-radius:12px}
+.octrow{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.octbtn{background:var(--bg);color:var(--mut);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-family:'JetBrains Mono',monospace;font-size:12px}
+.octbtn.on{background:var(--gold);color:#1a1405;border-color:var(--gold)}
+.octhint{font-size:10px;color:var(--mut)}
+
+/* piano */
+.pianowrap{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px}
+.pianoinner{position:relative;height:118px}
+.whites{display:flex;height:100%;gap:2px}
+.wkey{width:36px;flex:none;background:var(--ink);border:1px solid #c9c2b2;border-radius:0 0 8px 8px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:5px;color:#1a1405;transition:background .15s}
+.wkey .nn{font-size:10px;font-weight:700;font-family:'JetBrains Mono',monospace}
+.wkey .sf{font-size:9px;opacity:.65;font-family:'JetBrains Mono',monospace}
+.wkey.sel{background:var(--gold);border:2px solid var(--gold);box-shadow:0 0 14px rgba(232,180,74,.53)}
+.bkey{position:absolute;top:0;width:26px;height:66px;background:#0a0d13;border:1px solid #000;border-radius:0 0 6px 6px;box-shadow:0 2px 4px rgba(0,0,0,.53);z-index:2;display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px}
+.bkey .nn{font-size:8px;color:var(--mut);font-family:'JetBrains Mono',monospace}
+.bkey.sel{background:var(--gold);border-color:var(--gold);box-shadow:0 0 14px rgba(232,180,74,.53)}
+.bkey.sel .nn{color:#1a1405;font-weight:700}
+
+/* mic */
+.micbtn{width:100%;display:flex;justify-content:center;align-items:center;gap:8px;padding:16px;border-radius:16px;font-weight:700;font-size:16px;background:var(--green);color:#06251a;transition:background .2s}
+.micbtn.on{background:#2a1518;color:var(--red);border:1px solid var(--red)}
+#micErr{display:none;margin-top:10px;background:#2a1518;color:var(--red);border:1px solid rgba(255,122,107,.33);border-radius:12px;padding:12px;font-size:13px}
+.tip{margin-top:14px;font-size:12px;line-height:1.6;color:var(--mut)}
+.tip b{color:var(--gold);font-family:'JetBrains Mono',monospace;font-weight:500}
+
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="head">
+    <div>
+      <h1>Pitch Trainer</h1>
+      <div class="sub">v0.4 — bass clef · 48-key piano</div>
+    </div>
+    <div class="streak"><span class="flame">🔥</span><span id="streak">0</span></div>
+  </div>
+
+  <!-- KEY SIGNATURE -->
+  <div class="card">
+    <div class="label">Key signature</div>
+    <div class="keyrow">
+      <select id="keySel"></select>
+    </div>
+    <div id="keyInfo"></div>
+    <div id="keyStaff"></div>
+  </div>
+
+  <!-- TUNER -->
+  <div class="card" id="tunerCard">
+    <div class="bignote">
+      <div class="n" id="detNote" style="color:var(--line)">—</div>
+      <div class="hz" id="detHz">mic is off</div>
+    </div>
+    <div class="strip" id="strip">
+      <div class="striplabel" style="top:4px;left:50%;transform:translateX(-50%)">target</div>
+      <div class="striplabel" style="bottom:4px;left:8px">flat −50</div>
+      <div class="striplabel" style="bottom:4px;right:8px">+50 sharp</div>
+      <div id="needle"></div>
+    </div>
+    <div id="tunerMsg">&nbsp;</div>
+  </div>
+
+  <!-- TARGET + PIANO -->
+  <div class="card">
+    <div class="targetrow">
+      <div>
+        <div class="label">Target note</div>
+        <div class="tnote" id="targetLabel">C3 <span>· Do</span></div>
+      </div>
+      <button class="playbtn" id="playBtn">▶ Play</button>
+    </div>
+    <div class="label" style="margin-bottom:0">On the staff · <span id="clefName" style="color:var(--gold)">bass clef</span></div>
+    <div id="targetStaff"></div>
+    <div style="height:12px"></div>
+    <div class="octrow">
+      <button class="octbtn" data-oct="2">C2</button>
+      <button class="octbtn" data-oct="3">C3</button>
+      <button class="octbtn" data-oct="4">C4</button>
+      <button class="octbtn" data-oct="5">C5</button>
+      <span class="octhint">jump, or slide the keys ↔</span>
+    </div>
+    <div class="pianowrap" id="pianoWrap">
+      <div class="pianoinner" id="pianoInner">
+        <div class="whites" id="whites"></div>
+        <div id="blacks"></div>
+      </div>
+    </div>
+  </div>
+
+  <button class="micbtn" id="micBtn">🎤 Start listening</button>
+  <div id="micErr"></div>
+
+  <div class="tip">
+    <b>How to test:</b> pick your key signature, tap a piano key to hear the target, hit Start listening, then sing “ahh” — or play the same note on your real piano near the phone. Hold the needle in the middle for one second to score.
+  </div>
+</div>
+
+<script>
+// ---------- music data ----------
+const SHARP_NAMES = ["C","C♯","D","D♯","E","F","F♯","G","G♯","A","A♯","B"];
+const FLAT_NAMES  = ["C","D♭","D","E♭","E","F","G♭","G","A♭","A","B♭","B"];
+const SHARP_SOLF  = ["Do","Di","Re","Ri","Mi","Fa","Fi","Sol","Si","La","Li","Ti"];
+const FLAT_SOLF   = ["Do","Ra","Re","Me","Mi","Fa","Se","Sol","Le","La","Te","Ti"];
+const SHARP_ORDER = ["F♯","C♯","G♯","D♯","A♯","E♯"];
+const FLAT_ORDER  = ["B♭","E♭","A♭","D♭","G♭","C♭"];
+
+const KEYS = [
+  {name:"C",  acc:0,  flats:false, tonic:0},
+  {name:"G",  acc:1,  flats:false, tonic:7},
+  {name:"D",  acc:2,  flats:false, tonic:2},
+  {name:"A",  acc:3,  flats:false, tonic:9},
+  {name:"E",  acc:4,  flats:false, tonic:4},
+  {name:"B",  acc:5,  flats:false, tonic:11},
+  {name:"F♯", acc:6,  flats:false, tonic:6},
+  {name:"F",  acc:1,  flats:true,  tonic:5},
+  {name:"B♭", acc:2,  flats:true,  tonic:10},
+  {name:"E♭", acc:3,  flats:true,  tonic:3},
+  {name:"A♭", acc:4,  flats:true,  tonic:8},
+  {name:"D♭", acc:5,  flats:true,  tonic:1},
+  {name:"G♭", acc:6,  flats:true,  tonic:6},
+];
+
+const freqFromMidi = m => 440 * Math.pow(2, (m - 69) / 12);
+const midiFromFreq = f => Math.round(12 * Math.log2(f / 440)) + 69;
+const pc = m => ((m % 12) + 12) % 12;
+const octOf = m => Math.floor(m / 12) - 1;
+
+// ---------- state ----------
+let keyIdx = 0;
+let targetMidi = 48; // C3
+let listening = false;
+let streak = 0;
+let matchStart = null, cooldownUntil = 0;
+let smooth = [];
+let audioCtx = null, analyser = null, stream = null, rafId = null, frame = 0;
+const buf = new Float32Array(2048);
+
+// ---------- helpers ----------
+const key = () => KEYS[keyIdx];
+const noteName = m => (key().flats ? FLAT_NAMES : SHARP_NAMES)[pc(m)];
+const solfOf = m => {
+  const iv = pc(m - key().tonic);
+  return (key().flats ? FLAT_SOLF : SHARP_SOLF)[iv];
+};
+
+// ---------- staff notation ----------
+const LETTER_DN = {C:0,D:1,E:2,F:3,G:4,A:5,B:6};
+const CLEFS = {
+  treble: { sharp:[38,35,39,36,33,37], flat:[34,37,33,36,32,35], bottom:30 },
+  bass:   { sharp:[24,21,25,22,19,23], flat:[20,23,19,22,18,21], bottom:18 }
+};
+const dnOfMidi = m => LETTER_DN[noteName(m)[0]] + octOf(m) * 7;
+
+function accidentalFor(m){
+  const scale = [0,2,4,5,7,9,11].map(iv => pc(key().tonic + iv));
+  if(scale.includes(pc(m))) return null;
+  const n = noteName(m);
+  return n.includes("♯") ? "♯" : n.includes("♭") ? "♭" : "♮";
+}
+
+const TREBLE_PATH =
+  "M 20.5 24 C 20.5 16.5 27 15 27.2 21.5 C 27.4 28 22 33 20.7 40 " +
+  "M 20.5 24 C 20 43 20.5 62 20.8 80 " +
+  "M 21 56.5 C 28.5 57 29.5 65 25.5 69 C 21.5 73 14 70.5 14 63.5 C 14 58 17.5 55.5 21 56.5 " +
+  "M 20.8 80 C 20.8 86 13.5 87 13.8 81.5";
+const BASS_PATH = "M 14 45 C 14 37 24 35 27.5 42 C 30.5 49 23 61 12.5 67.5";
+
+function clefEls(clef){
+  if(clef === "treble") return '<path class="clef" d="'+TREBLE_PATH+'"/>';
+  return '<path class="clef" d="'+BASS_PATH+'"/>'
+    + '<circle cx="14.5" cy="45" r="3.1" fill="#F2EDE3"/>'
+    + '<circle cx="33" cy="40" r="2.2" fill="#F2EDE3"/>'
+    + '<circle cx="33" cy="50" r="2.2" fill="#F2EDE3"/>';
+}
+
+// mode: "sig-treble" | "sig-bass" | "note"
+function staffSVG(mode){
+  const k = key();
+  const clef = mode === "sig-bass" ? "bass"
+             : mode === "sig-treble" ? "treble"
+             : (octOf(targetMidi) <= 3 ? "bass" : "treble");
+  const cfg = CLEFS[clef];
+  const yOf = dn => 75 - (dn - cfg.bottom) * 5;
+  const sig = k.flats ? cfg.flat : cfg.sharp;
+  const glyph = k.flats ? "♭" : "♯";
+  let x = 42, els = "";
+
+  for(let i = 0; i < k.acc; i++){
+    els += '<text class="acc" x="'+x+'" y="'+(yOf(sig[i])+6)+'" font-size="19" text-anchor="middle">'+glyph+'</text>';
+    x += 11;
+  }
+
+  let W;
+  if(mode === "note"){
+    x += 16;
+    const dn = dnOfMidi(targetMidi);
+    const ny = yOf(dn);
+    const acc = accidentalFor(targetMidi);
+    if(acc){
+      els += '<text class="acc" x="'+x+'" y="'+(ny+6)+'" font-size="19" text-anchor="middle">'+acc+'</text>';
+      x += 14;
+    }
+    for(let d = cfg.bottom + 10; d <= dn; d += 2)
+      els += '<line class="ledger" x1="'+(x-12)+'" y1="'+yOf(d)+'" x2="'+(x+12)+'" y2="'+yOf(d)+'"/>';
+    for(let d = cfg.bottom - 2; d >= dn; d -= 2)
+      els += '<line class="ledger" x1="'+(x-12)+'" y1="'+yOf(d)+'" x2="'+(x+12)+'" y2="'+yOf(d)+'"/>';
+    els += '<ellipse cx="'+x+'" cy="'+ny+'" rx="7.8" ry="5.4" fill="#E8B44A"/>';
+    els += '<ellipse cx="'+x+'" cy="'+ny+'" rx="3.4" ry="2.4" fill="#151B27"/>';
+    W = x + 24;
+  } else {
+    W = Math.max(x + 12, 118);
+  }
+
+  let lines = '<line class="sline" x1="4" y1="35" x2="4" y2="75"/>';
+  for(let y = 35; y <= 75; y += 10)
+    lines += '<line class="sline" x1="4" y1="'+y+'" x2="'+(W-4)+'" y2="'+y+'"/>';
+
+  const vb = mode === "note" ? "0 2 "+W+" 102" : "0 12 "+W+" 78";
+  const h = mode === "note" ? 100 : 74;
+  return '<svg class="staff" viewBox="'+vb+'" style="height:'+h+'px" xmlns="http://www.w3.org/2000/svg">'
+    + lines
+    + clefEls(clef)
+    + els
+    + '</svg>';
+}
+
+function getCtx(){
+  if(!audioCtx){
+    const AC = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AC();
+  }
+  if(audioCtx.state === "suspended") audioCtx.resume();
+  return audioCtx;
+}
+
+function playNote(midi, dur=1.2, vol=0.4){
+  const ctx = getCtx(), t = ctx.currentTime, f = freqFromMidi(midi);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t+0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+  g.connect(ctx.destination);
+  const o1 = ctx.createOscillator();
+  o1.type="triangle"; o1.frequency.value=f; o1.connect(g);
+  o1.start(t); o1.stop(t+dur+0.1);
+  const g2 = ctx.createGain(); g2.gain.value=0.18; g2.connect(g);
+  const o2 = ctx.createOscillator();
+  o2.type="sine"; o2.frequency.value=f*2; o2.connect(g2);
+  o2.start(t); o2.stop(t+dur+0.1);
+}
+
+// ---------- pitch detection ----------
+function autoCorrelate(b, sampleRate){
+  let SIZE = b.length, rms = 0;
+  for(let i=0;i<SIZE;i++) rms += b[i]*b[i];
+  rms = Math.sqrt(rms/SIZE);
+  if(rms < 0.01) return -1;
+  let r1=0, r2=SIZE-1; const thres=0.2;
+  for(let i=0;i<SIZE/2;i++) if(Math.abs(b[i])<thres){r1=i;break;}
+  for(let i=1;i<SIZE/2;i++) if(Math.abs(b[SIZE-i])<thres){r2=SIZE-i;break;}
+  b = b.slice(r1,r2); SIZE = b.length;
+  if(SIZE < 4) return -1;
+  const c = new Array(SIZE).fill(0);
+  for(let i=0;i<SIZE;i++) for(let j=0;j<SIZE-i;j++) c[i]+=b[j]*b[j+i];
+  let d=0; while(d<SIZE-1 && c[d]>c[d+1]) d++;
+  let maxval=-1, maxpos=-1;
+  for(let i=d;i<SIZE;i++) if(c[i]>maxval){maxval=c[i];maxpos=i;}
+  if(maxpos<=0) return -1;
+  let T0=maxpos;
+  const x1=c[T0-1]??c[T0], x2=c[T0], x3=c[T0+1]??c[T0];
+  const a=(x1+x3-2*x2)/2, bb=(x3-x1)/2;
+  if(a) T0 = T0 - bb/(2*a);
+  const f = sampleRate/T0;
+  return isFinite(f) ? f : -1;
+}
+
+// ---------- mic ----------
+async function startMic(){
+  micErr.style.display="none";
+  try{
+    const ctx = getCtx();
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}
+    });
+    const src = ctx.createMediaStreamSource(stream);
+    analyser = ctx.createAnalyser();
+    analyser.fftSize = 2048;
+    src.connect(analyser);
+    listening = true;
+    micBtn.classList.add("on");
+    micBtn.textContent = "⏹ Stop listening";
+    detHz.textContent = "listening… sing a steady “ahh”";
+    loop();
+  }catch(e){
+    micErr.style.display="block";
+    micErr.textContent = "Mic blocked. Make sure the page is on https (Netlify link works) and allow the microphone when your browser asks.";
+  }
+}
+
+function stopMic(){
+  listening = false;
+  if(rafId) cancelAnimationFrame(rafId);
+  if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; }
+  micBtn.classList.remove("on");
+  micBtn.textContent = "🎤 Start listening";
+  detNote.textContent = "—"; detNote.style.color = "var(--line)";
+  detHz.textContent = "mic is off";
+  needle.style.opacity = .15;
+  tunerMsg.innerHTML = "&nbsp;";
+}
+
+function loop(){
+  rafId = requestAnimationFrame(loop);
+  frame++;
+  if(frame % 2 !== 0 || !analyser || !audioCtx) return;
+  analyser.getFloatTimeDomainData(buf);
+  const f = autoCorrelate(buf, audioCtx.sampleRate);
+
+  if(f > 55 && f < 1100){
+    const raw = 1200 * Math.log2(f / freqFromMidi(targetMidi));
+    smooth.push(raw); if(smooth.length > 3) smooth.shift();
+    const cents = smooth.reduce((a,b)=>a+b,0)/smooth.length;
+    const m = midiFromFreq(f);
+    const inTune = Math.abs(cents) <= 25;
+    const now = performance.now();
+
+    // display
+    detNote.innerHTML = noteName(m) + "<small>" + octOf(m) + "</small>";
+    detNote.style.color = inTune ? "var(--green)" : "var(--ink)";
+    detHz.textContent = f.toFixed(1) + " Hz";
+    const clamped = Math.max(-50, Math.min(50, cents));
+    needle.style.left = (50 + clamped) + "%";
+    needle.style.opacity = 1;
+    const col = inTune ? "var(--green)" : (Math.abs(clamped) > 35 ? "var(--red)" : "var(--gold)");
+    needle.style.background = col;
+    needle.style.boxShadow = "0 0 10px " + col;
+
+    if(Math.abs(cents) > 100){
+      tunerMsg.style.color = "var(--red)";
+      tunerMsg.textContent = "You're near " + noteName(m) + octOf(m) + " — target is " + noteName(targetMidi) + octOf(targetMidi);
+    } else {
+      tunerMsg.style.color = col;
+      tunerMsg.textContent = (cents>0?"+":"") + cents.toFixed(0) + "¢ " + (inTune ? "· hold it…" : (cents>0 ? "sharp" : "flat"));
+    }
+
+    // scoring
+    if(inTune && now > cooldownUntil){
+      if(!matchStart) matchStart = now;
+      if(now - matchStart > 1100){
+        streak++;
+        streakEl.textContent = streak;
+        tunerCard.classList.add("locked");
+        tunerMsg.style.color = "var(--green)";
+        tunerMsg.textContent = "Locked in · +1";
+        playNote(targetMidi + 12, 0.25, 0.2);
+        cooldownUntil = now + 1800;
+        matchStart = null;
+        setTimeout(()=>tunerCard.classList.remove("locked"), 900);
+      }
+    } else if(!inTune){
+      matchStart = null;
+    }
+  } else {
+    smooth = []; matchStart = null;
+    detNote.textContent = "—"; detNote.style.color = "var(--line)";
+    detHz.textContent = "listening… sing a steady “ahh”";
+    needle.style.opacity = .15;
+    tunerMsg.innerHTML = "&nbsp;";
+  }
+}
+
+// ---------- UI ----------
+const keySel = document.getElementById("keySel");
+const keyInfo = document.getElementById("keyInfo");
+const keyStaff = document.getElementById("keyStaff");
+const targetStaff = document.getElementById("targetStaff");
+const streakEl = document.getElementById("streak");
+const detNote = document.getElementById("detNote");
+const detHz = document.getElementById("detHz");
+const needle = document.getElementById("needle");
+const tunerMsg = document.getElementById("tunerMsg");
+const tunerCard = document.getElementById("tunerCard");
+const targetLabel = document.getElementById("targetLabel");
+const whites = document.getElementById("whites");
+const blacks = document.getElementById("blacks");
+const pianoWrap = document.getElementById("pianoWrap");
+const pianoInner = document.getElementById("pianoInner");
+const clefName = document.getElementById("clefName");
+const micBtn = document.getElementById("micBtn");
+const micErr = document.getElementById("micErr");
+const strip = document.getElementById("strip");
+
+// ticks
+for(let i=0;i<=10;i++){
+  const t = document.createElement("div");
+  t.className = "tick" + (i===5 ? " mid" : "");
+  t.style.left = (i*10) + "%";
+  strip.appendChild(t);
+}
+
+// key select options
+KEYS.forEach((k,i)=>{
+  const o = document.createElement("option");
+  o.value = i;
+  o.textContent = k.name + " major — " + (k.acc===0 ? "no ♯/♭" : k.acc + (k.flats?"♭":"♯"));
+  keySel.appendChild(o);
+});
+keySel.addEventListener("change", e=>{
+  keyIdx = +e.target.value;
+  renderKeyInfo(); renderPiano(); renderTarget();
+});
+
+function renderKeyInfo(){
+  const k = key();
+  let accList = "";
+  if(k.acc > 0){
+    const order = k.flats ? FLAT_ORDER : SHARP_ORDER;
+    accList = " (" + order.slice(0, k.acc).join(" ") + ")";
+  }
+  keyInfo.innerHTML = "Do = <b>" + k.name + "</b>" + (k.acc===0 ? " · no sharps or flats" : " · " + k.acc + (k.flats?" flat":" sharp") + (k.acc>1?"s":"") + accList);
+  keyStaff.innerHTML = staffSVG("sig-treble") + staffSVG("sig-bass");
+}
+
+function renderTarget(){
+  targetLabel.innerHTML = noteName(targetMidi) + octOf(targetMidi) + " <span>· " + solfOf(targetMidi) + "</span>";
+  targetStaff.innerHTML = staffSVG("note");
+  clefName.textContent = (octOf(targetMidi) <= 3 ? "bass" : "treble") + " clef";
+}
+
+const WHITE_SEMIS = [0,2,4,5,7,9,11];
+const BLACK_SEMIS = [1,3,6,8,10];
+const BLACK_UNIT = {1:1, 3:2, 6:4, 8:5, 10:6};
+const P_LOW = 2, P_HIGH = 5, KW = 36, GAP = 2, STRIDE = KW + GAP;
+
+function renderPiano(){
+  const sl = pianoWrap.scrollLeft;
+  const nOct = P_HIGH - P_LOW + 1;
+  pianoInner.style.width = (nOct * 7 * STRIDE - GAP) + "px";
+  let wh = "", bl = "";
+  for(let o = P_LOW; o <= P_HIGH; o++){
+    const base = (o + 1) * 12, ox = (o - P_LOW) * 7 * STRIDE;
+    WHITE_SEMIS.forEach(s=>{
+      const m = base + s;
+      wh += '<button class="wkey'+(m===targetMidi?' sel':'')+'" data-midi="'+m+'">'
+          + '<span class="nn">'+noteName(m)+octOf(m)+'</span><span class="sf">'+solfOf(m)+'</span></button>';
+    });
+    BLACK_SEMIS.forEach(s=>{
+      const m = base + s;
+      bl += '<button class="bkey'+(m===targetMidi?' sel':'')+'" data-midi="'+m+'" style="left:'+(ox + BLACK_UNIT[s]*STRIDE - 13)+'px">'
+          + '<span class="nn">'+noteName(m)+'</span></button>';
+    });
+  }
+  whites.innerHTML = wh; blacks.innerHTML = bl;
+  pianoInner.querySelectorAll("button").forEach(b=>{
+    b.addEventListener("click", ()=>selectNote(+b.dataset.midi));
+  });
+  pianoWrap.scrollLeft = sl;
+}
+
+function updateSel(){
+  pianoInner.querySelectorAll(".sel").forEach(b=>b.classList.remove("sel"));
+  const b = pianoInner.querySelector('[data-midi="'+targetMidi+'"]');
+  if(b) b.classList.add("sel");
+}
+
+function selectNote(m){
+  targetMidi = m;
+  matchStart = null;
+  smooth = [];
+  updateSel(); renderTarget();
+  playNote(m);
+}
+
+document.querySelectorAll(".octbtn").forEach(b=>{
+  b.addEventListener("click", ()=>{
+    const o = +b.dataset.oct;
+    document.querySelectorAll(".octbtn").forEach(x=>x.classList.toggle("on", x===b));
+    pianoWrap.scrollTo({left: (o - P_LOW) * 7 * STRIDE - 6, behavior: "smooth"});
+  });
+});
+document.querySelector('.octbtn[data-oct="3"]').classList.add("on");
+
+document.getElementById("playBtn").addEventListener("click", ()=>playNote(targetMidi));
+micBtn.addEventListener("click", ()=>listening ? stopMic() : startMic());
+
+renderKeyInfo(); renderPiano(); renderTarget();
+pianoWrap.scrollLeft = (3 - P_LOW) * 7 * STRIDE - 6;
+</script>
+</body>
+</html>
